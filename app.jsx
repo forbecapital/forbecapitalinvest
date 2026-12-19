@@ -637,12 +637,7 @@ export default function App() {
               </span>
             </div>
             <div className="flex items-center gap-3">
-              <button
-                onClick={() => setSetupModalOpen(true)}
-                className="text-emerald-400 hover:text-emerald-300 font-medium inline-flex items-center gap-1 transition-colors"
-              >
-                <Database className="w-3.5 h-3.5" /> View SQL &amp; Deploy Guide
-              </button>
+            
               <button
                 onClick={() => setDemoBannerDismissed(true)}
                 className="text-slate-500 hover:text-slate-300"
@@ -824,10 +819,7 @@ export default function App() {
         </div>
       )}
 
-      {/* Setup & SQL Modal */}
-      {setupModalOpen && (
-        <SetupGuideModal onClose={() => setSetupModalOpen(false)} showToast={showToast} />
-      )}
+  
 
       {/* Toast Notification */}
       {toast && (
