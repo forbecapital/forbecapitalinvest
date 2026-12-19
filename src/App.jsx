@@ -63,6 +63,11 @@ const IS_SUPABASE_CONFIGURED =
   Boolean(SUPABASE_ANON_KEY) &&
   SUPABASE_URL.startsWith('http');
 
+const STORAGE_KEYS = {
+  USERS: 'veltrix_demo_users',
+  SESSION: 'veltrix_demo_session',
+  DEPOSITS: 'veltrix_demo_deposits',
+};
 
 const DEFAULT_PLANS = [
   {
@@ -303,7 +308,47 @@ const supabaseFetch = async (path, { method = 'GET', body, token } = {}) => {
   return data;
 };
 
-
+// Seed a default demo user so anyone can test Login right away if they want
+const ensureDemoSeed = () => {
+  const users = readStorage(STORAGE_KEYS.USERS, []);
+  if (users.length === 0) {
+    const demoUser = {
+      id: 'demo-user-001',
+      full_name: 'Alex Rivera',
+      email: 'demo@veltrix.app',
+      password: 'password123',
+      balance: 2500.0,
+      total_profit: 375.0,
+      created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 12).toISOString(),
+    };
+    writeStorage(STORAGE_KEYS.USERS, [demoUser]);
+  }
+  const deposits = readStorage(STORAGE_KEYS.DEPOSITS, []);
+  if (deposits.length === 0) {
+    writeStorage(STORAGE_KEYS.DEPOSITS, [
+      {
+        id: 'dep-seed-1',
+        user_id: 'demo-user-001',
+        plan_id: 'growth',
+        plan_name: 'Growth Plan',
+        amount: 2500,
+        tx_hash: '0x9a4f8b2e...71c4d9',
+        status: 'confirmed',
+        created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 10).toISOString(),
+      },
+      {
+        id: 'dep-seed-2',
+        user_id: 'demo-user-001',
+        plan_id: 'starter',
+        plan_name: 'Starter Plan',
+        amount: 450,
+        tx_hash: '0x3c1d7e0a...88b2f1',
+        status: 'pending',
+        created_at: new Date(Date.now() - 1000 * 60 * 60 * 6).toISOString(),
+      },
+    ]);
+  }
+};
 
 // ============================================================================
 // MAIN APPLICATION COMPONENT
@@ -452,7 +497,7 @@ export default function App() {
       writeStorage(STORAGE_KEYS.SESSION, { user: newUser });
       setUser(newUser);
       setRoute('dashboard');
-      showToast('Account created successfully! Welcome to Veltrix.');
+      showToast('Account created successfully! Welcome to Forbe Capital Investment.');
       return;
     }
 
@@ -636,7 +681,7 @@ export default function App() {
           </main>
 
           <footer className="py-6 text-center text-xs text-slate-500">
-            forbe Capital &bull; Ready for Cloudflare Pages &amp; Supabase Free Tier
+            Forbe Capital &bull; Ready for Cloudflare Pages &amp; Supabase Free Tier
           </footer>
         </div>
       ) : (
@@ -701,7 +746,7 @@ export default function App() {
                   <ShieldCheck className="w-4 h-4 text-slate-950" />
                 </div>
                 <span className="font-bold text-white">
-                  Veltrix<span className="text-emerald-400">Cap</span>
+                  Forbe<span className="text-emerald-400">Capital</span>
                 </span>
               </div>
               <button
@@ -822,8 +867,8 @@ function NavItem({ icon: Icon, label, active, onClick }) {
 // ============================================================================
 
 function LoginPage({ onLogin, onSwitchToRegister, showToast }) {
-  const [email, setEmail] = useState('demo@veltrix.app');
-  const [password, setPassword] = useState('password123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -939,7 +984,7 @@ function LoginPage({ onLogin, onSwitchToRegister, showToast }) {
       </form>
 
       <p className="text-center text-sm text-slate-400 mt-6">
-        New to Veltrix?{' '}
+        New to Forbe Capital Investment?{' '}
         <button
           onClick={onSwitchToRegister}
           className="text-emerald-400 hover:text-emerald-300 font-medium"
