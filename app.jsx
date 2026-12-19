@@ -367,7 +367,6 @@ export default function App() {
 
   // UI state
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [setupModalOpen, setSetupModalOpen] = useState(false);
   const [demoBannerDismissed, setDemoBannerDismissed] = useState(false);
   const [toast, setToast] = useState(null);
 
@@ -663,12 +662,7 @@ export default function App() {
                 Veltrix<span className="text-emerald-400">Capital</span>
               </span>
             </div>
-            <button
-              onClick={() => setSetupModalOpen(true)}
-              className="text-xs sm:text-sm text-slate-400 hover:text-emerald-400 border border-slate-800 hover:border-emerald-500/40 bg-slate-900/60 px-3 py-1.5 rounded-lg inline-flex items-center gap-1.5 transition-all"
-            >
-              <Code2 className="w-4 h-4" /> Setup &amp; SQL Guide
-            </button>
+            
           </header>
 
           <main className="flex-1 flex items-center justify-center px-4 py-8">
