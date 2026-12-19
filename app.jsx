@@ -725,12 +725,6 @@ export default function App() {
                 active={route === 'plans' || route === 'deposit'}
                 onClick={() => navigate('plans')}
               />
-              <NavItem
-                icon={Database}
-                label="Setup & SQL Guide"
-                active={false}
-                onClick={() => setSetupModalOpen(true)}
-              />
             </nav>
 
             <div className="p-4 border-t border-slate-800/80 space-y-3">
@@ -790,14 +784,7 @@ export default function App() {
                   active={route === 'plans' || route === 'deposit'}
                   onClick={() => navigate('plans')}
                 />
-                <NavItem
-                  icon={Database}
-                  label="Setup & SQL Guide"
-                  active={false}
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    setSetupModalOpen(true);
-                  }}
+               
                 />
                 <button
                   onClick={handleLogout}
