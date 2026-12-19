@@ -73,9 +73,9 @@ const DEFAULT_PLANS = [
   {
     id: 'starter',
     name: 'Starter Plan',
-    min_amount: 100,
+    min_amount: 250,
     max_amount: 999,
-    roi_percent: 8,
+    roi_percent: 300,
     duration_days: 7,
     description:
       'Ideal for first-time crypto investors testing automated USDC yield strategies with fast 7-day cycles.',
@@ -86,7 +86,7 @@ const DEFAULT_PLANS = [
     name: 'Growth Plan',
     min_amount: 1000,
     max_amount: 4999,
-    roi_percent: 15,
+    roi_percent: 500,
     duration_days: 14,
     description:
       'Balanced risk-reward allocation across vetted DeFi liquidity pools for steady bi-weekly returns.',
@@ -97,7 +97,7 @@ const DEFAULT_PLANS = [
     name: 'Premium Plan',
     min_amount: 5000,
     max_amount: 19999,
-    roi_percent: 25,
+    roi_percent: 700,
     duration_days: 30,
     description:
       'Institutional-grade multi-chain yield routing with priority verification and higher monthly APY.',
@@ -108,7 +108,7 @@ const DEFAULT_PLANS = [
     name: 'VIP Plan',
     min_amount: 20000,
     max_amount: 100000,
-    roi_percent: 40,
+    roi_percent: 1000,
     duration_days: 45,
     description:
       'Dedicated treasury management strategy designed for high-net-worth portfolios seeking maximum compounding.',
@@ -196,10 +196,10 @@ create policy "Users can insert own deposits"
 -- 6. SEED THE 4 INVESTMENT PLANS
 insert into public.plans (id, name, min_amount, max_amount, roi_percent, duration_days, description, badge)
 values
-  ('starter', 'Starter Plan', 100, 999, 8, 7, 'Ideal for first-time crypto investors testing automated USDC yield strategies with fast 7-day cycles.', 'Beginner'),
-  ('growth', 'Growth Plan', 1000, 4999, 15, 14, 'Balanced risk-reward allocation across vetted DeFi liquidity pools for steady bi-weekly returns.', 'Most Popular'),
-  ('premium', 'Premium Plan', 5000, 19999, 25, 30, 'Institutional-grade multi-chain yield routing with priority verification and higher monthly APY.', 'High Yield'),
-  ('vip', 'VIP Plan', 20000, 100000, 40, 45, 'Dedicated treasury management strategy designed for high-net-worth portfolios seeking maximum compounding.', 'Exclusive')
+  ('starter', 'Starter Plan', 250, 999, 300, 7, 'Ideal for first-time crypto investors testing automated USDC yield strategies with fast 7-day cycles.', 'Beginner'),
+  ('growth', 'Growth Plan', 1000, 4999, 500, 14, 'Balanced risk-reward allocation across vetted DeFi liquidity pools for steady bi-weekly returns.', 'Most Popular'),
+  ('premium', 'Premium Plan', 5000, 19999, 700, 30, 'Institutional-grade multi-chain yield routing with priority verification and higher monthly APY.', 'High Yield'),
+  ('vip', 'VIP Plan', 20000, 100000, 1000, 45, 'Dedicated treasury management strategy designed for high-net-worth portfolios seeking maximum compounding.', 'Exclusive')
 on conflict (id) do update set
   name = excluded.name,
   min_amount = excluded.min_amount,
@@ -1724,170 +1724,3 @@ function DepositPage({ plan, onBack, onSubmitDeposit, showToast }) {
   );
 }
 
-// ============================================================================
-// SETUP & SQL GUIDE MODAL
-// ============================================================================
-
-function SetupGuideModal({ onClose, showToast }) {
-  const [tab, setTab] = useState('sql'); // 'sql' | 'env' | 'deploy'
-  const [copiedKey, setCopiedKey] = useState('');
-
-  const copyText = async (text, key) => {
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
-    }
-    setCopiedKey(key);
-    showToast('Copied to clipboard!');
-    setTimeout(() => setCopiedKey(''), 2000);
-  };
-
-  return (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-[#111827] border border-slate-800 rounded-2xl max-w-3xl w-full max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
-        {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <Database className="w-5 h-5 text-emerald-400" />
-            <h2 className="text-lg font-bold text-white">
-              Free Hosting Setup &amp; Supabase SQL Guide
-            </h2>
-          </div>
-          <button
-            onClick={onClose}
-            className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Tabs */}
-        <div className="px-6 pt-3 flex gap-2 border-b border-slate-800">
-          {[
-            { id: 'sql', label: 'Supabase SQL Schema', icon: Database },
-            { id: 'env', label: '.env.example', icon: Terminal },
-            { id: 'deploy', label: 'Cloudflare Pages Deploy', icon: ExternalLink },
-          ].map(({ id, label, icon: Icon }) => (
-            <button
-              key={id}
-              onClick={() => setTab(id)}
-              className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium border-b-2 transition-colors ${
-                tab === id
-                  ? 'border-emerald-500 text-emerald-400'
-                  : 'border-transparent text-slate-400 hover:text-white'
-              }`}
-            >
-              <Icon className="w-4 h-4" />
-              {label}
-            </button>
-          ))}
-        </div>
-
-        {/* Body */}
-        <div className="p-6 overflow-y-auto flex-1 space-y-4">
-          {tab === 'sql' && (
-            <>
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-xs text-slate-400">
-                  Paste this into your Supabase project&apos;s{' '}
-                  <strong className="text-white">SQL Editor</strong> and click Run.
-                </p>
-                <button
-                  onClick={() => copyText(SUPABASE_SQL_SCHEMA, 'sql')}
-                  className="inline-flex items-center gap-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs px-3 py-1.5 rounded-lg"
-                >
-                  {copiedKey === 'sql' ? (
-                    <>
-                      <Check className="w-3.5 h-3.5" /> Copied
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-3.5 h-3.5" /> Copy SQL
-                    </>
-                  )}
-                </button>
-              </div>
-              <pre className="bg-slate-950 border border-slate-800 rounded-xl p-4 text-xs text-emerald-300 font-mono overflow-x-auto leading-relaxed">
-                {SUPABASE_SQL_SCHEMA}
-              </pre>
-            </>
-          )}
-
-          {tab === 'env' && (
-            <>
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-xs text-slate-400">
-                  Add these environment variables in your local{' '}
-                  <code className="text-white">.env</code> file and Cloudflare Pages
-                  settings.
-                </p>
-                <button
-                  onClick={() => copyText(ENV_EXAMPLE_SNIPPET, 'env')}
-                  className="inline-flex items-center gap-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs px-3 py-1.5 rounded-lg"
-                >
-                  {copiedKey === 'env' ? (
-                    <>
-                      <Check className="w-3.5 h-3.5" /> Copied
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-3.5 h-3.5" /> Copy .env
-                    </>
-                  )}
-                </button>
-              </div>
-              <pre className="bg-slate-950 border border-slate-800 rounded-xl p-4 text-xs text-sky-300 font-mono overflow-x-auto leading-relaxed">
-                {ENV_EXAMPLE_SNIPPET}
-              </pre>
-            </>
-          )}
-
-          {tab === 'deploy' && (
-            <div className="space-y-4 text-sm text-slate-300">
-              <div className="p-4 rounded-xl bg-slate-900/70 border border-slate-800">
-                <h3 className="font-semibold text-white mb-1">
-                  1. Create a Free Supabase Backend
-                </h3>
-                <p className="text-xs text-slate-400 leading-relaxed">
-                  Go to <strong>supabase.com</strong>, create a new free project, open the{' '}
-                  <strong>SQL Editor</strong>, and run the script from the{' '}
-                  <em>Supabase SQL Schema</em> tab. Copy your <strong>Project URL</strong>{' '}
-                  and <strong>anon public key</strong> from Project Settings &rarr; API.
-                </p>
-              </div>
-              <div className="p-4 rounded-xl bg-slate-900/70 border border-slate-800">
-                <h3 className="font-semibold text-white mb-1">
-                  2. Push Frontend to GitHub
-                </h3>
-                <p className="text-xs text-slate-400 leading-relaxed">
-                  Create a Vite + React + Tailwind project, place this code in{' '}
-                  <code className="text-emerald-400">src/App.jsx</code>, and push the
-                  repository to GitHub.
-                </p>
-              </div>
-              <div className="p-4 rounded-xl bg-slate-900/70 border border-slate-800">
-                <h3 className="font-semibold text-white mb-1">
-                  3. Deploy on Cloudflare Pages ($0/month)
-                </h3>
-                <p className="text-xs text-slate-400 leading-relaxed">
-                  Log in to <strong>dash.cloudflare.com</strong> &rarr;{' '}
-                  <strong>Workers &amp; Pages</strong> &rarr; Connect your GitHub repo.
-                  Use build command <code className="text-emerald-400">npm run build</code>{' '}
-                  and output directory <code className="text-emerald-400">dist</code>.
-                  Add the 4 variables from the <em>.env.example</em> tab under Environment
-                  Variables, then click Deploy.
-                </p>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
