@@ -796,6 +796,7 @@ export default function App() {
                   stats={stats}
                   deposits={deposits}
                   onNavigatePlans={() => navigate('plans')}
+                  onWithdraw={() => setWithdrawOpen(true)}
                 />
               )}
               {route === 'plans' && (
@@ -1181,7 +1182,7 @@ function RegisterPage({ onRegister, onSwitchToLogin }) {
 // DASHBOARD PAGE
 // ============================================================================
 
-function DashboardPage({ user, stats, deposits, onNavigatePlans }) {
+function DashboardPage({ user, stats, deposits, onNavigatePlans, onWithdraw }) {
   return (
     <div className="space-y-6">
       {/* Header Row */}
@@ -1194,11 +1195,10 @@ function DashboardPage({ user, stats, deposits, onNavigatePlans }) {
             Track your USDC portfolio, pending deposits, and active yields.
           </p>
         </div>
-       </div>
         <div className="flex items-center gap-3 shrink-0">
           <button
             type="button"
-            onClick={() => setWithdrawOpen(true)}
+            onClick={onWithdraw}
             className="inline-flex items-center justify-center gap-2 border border-emerald-400/50 text-emerald-300 hover:bg-emerald-500/10 font-semibold px-5 py-2.5 rounded-xl transition-all"
           >
             Withdraw
@@ -1212,7 +1212,6 @@ function DashboardPage({ user, stats, deposits, onNavigatePlans }) {
           </button>
         </div>
       </div>
-
       {/* Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <StatCard
