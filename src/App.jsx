@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { WithdrawModal } from './WithdrawModal';
 import {
   ShieldCheck,
   Wallet,
@@ -358,6 +359,9 @@ export default function App() {
   // Routing: 'login' | 'register' | 'dashboard' | 'plans' | 'deposit'
   const [route, setRoute] = useState('login');
   const [selectedPlanId, setSelectedPlanId] = useState(null);
+
+  const [withdrawOpen, setWithdrawOpen] = useState(false);
+  const [withdrawals, setWithdrawals] = useState([]);
 
   // Auth & Data state
   const [user, setUser] = useState(null);
@@ -1190,13 +1194,23 @@ function DashboardPage({ user, stats, deposits, onNavigatePlans }) {
             Track your USDC portfolio, pending deposits, and active yields.
           </p>
         </div>
-        <button
-          onClick={onNavigatePlans}
-          className="inline-flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold px-5 py-2.5 rounded-xl shadow-lg shadow-emerald-500/20 transition-all shrink-0"
-        >
-          Invest Now / View Plans
-          <ArrowRight className="w-4 h-4" />
-        </button>
+       </div>
+        <div className="flex items-center gap-3 shrink-0">
+          <button
+            type="button"
+            onClick={() => setWithdrawOpen(true)}
+            className="inline-flex items-center justify-center gap-2 border border-emerald-400/50 text-emerald-300 hover:bg-emerald-500/10 font-semibold px-5 py-2.5 rounded-xl transition-all"
+          >
+            Withdraw
+          </button>
+          <button
+            onClick={onNavigatePlans}
+            className="inline-flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold px-5 py-2.5 rounded-xl shadow-lg shadow-emerald-500/20 transition-all"
+          >
+            Invest Now / View Plans
+            <ArrowRight className="w-4 h-4" />
+          </button>
+        </div>
       </div>
 
       {/* Summary Cards */}
