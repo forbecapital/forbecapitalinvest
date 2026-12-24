@@ -1720,6 +1720,18 @@ function DepositPage({ plan, onBack, onSubmitDeposit, showToast }) {
           </div>
         </div>
       </div>
+      <WithdrawModal
+        isOpen={withdrawOpen}
+        onClose={() => setWithdrawOpen(false)}
+        user={user}
+        supabaseFetch={supabaseFetch}
+        isSupabaseConfigured={IS_SUPABASE_CONFIGURED}
+        storageKey="forbe_withdrawals"
+        readStorage={readStorage}
+        writeStorage={writeStorage}
+        onCreated={(newRow) => setWithdrawals((prev) => [newRow, ...prev])}
+        showToast={showToast}
+      />
     </div>
   );
 }
