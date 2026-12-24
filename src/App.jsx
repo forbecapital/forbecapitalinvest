@@ -11,7 +11,6 @@ import {
   LogOut,
   LayoutDashboard,
   Layers,
-  Database,
   Menu,
   X,
   AlertCircle,
@@ -19,9 +18,6 @@ import {
   XCircle,
   Eye,
   EyeOff,
-  ExternalLink,
-  Code2,
-  Terminal,
   ChevronRight,
   Sparkles,
   Lock,
@@ -68,6 +64,7 @@ const STORAGE_KEYS = {
   USERS: 'veltrix_demo_users',
   SESSION: 'veltrix_demo_session',
   DEPOSITS: 'veltrix_demo_deposits',
+  WITHDRAWALS: 'forbe_withdrawals',
 };
 
 const DEFAULT_PLANS = [
@@ -118,122 +115,6 @@ const DEFAULT_PLANS = [
 ];
 
 // ============================================================================
-// SUPABASE SQL SCHEMA & DEPLOYMENT SNIPPETS
-// ============================================================================
-
-const SUPABASE_SQL_SCHEMA = `-- ============================================================================
--- Veltrix Capital - Supabase PostgreSQL Schema & RLS Policies
--- Run this entire script inside your Supabase SQL Editor
--- ============================================================================
-
--- 1. PROFILES TABLE (linked to auth.users)
-create table if not exists public.profiles (
-  id uuid references auth.users on delete cascade primary key,
-  full_name text not null,
-  email text not null,
-  balance numeric(14, 2) default 0.00 not null,
-  total_profit numeric(14, 2) default 0.00 not null,
-  created_at timestamp with time zone default timezone('utc'::text, now()) not null
-);
-
--- 2. INVESTMENT PLANS TABLE
-create table if not exists public.plans (
-  id text primary key,
-  name text not null,
-  min_amount numeric(14, 2) not null,
-  max_amount numeric(14, 2) not null,
-  roi_percent numeric(5, 2) not null,
-  duration_days integer not null,
-  description text not null,
-  badge text,
-  created_at timestamp with time zone default timezone('utc'::text, now()) not null
-);
-
--- 3. DEPOSITS TABLE
-create table if not exists public.deposits (
-  id uuid default gen_random_uuid() primary key,
-  user_id uuid references auth.users on delete cascade not null,
-  plan_id text references public.plans(id) not null,
-  plan_name text not null,
-  amount numeric(14, 2) not null,
-  tx_hash text,
-  status text default 'pending' check (status in ('pending', 'confirmed', 'rejected')) not null,
-  created_at timestamp with time zone default timezone('utc'::text, now()) not null
-);
-
--- 4. ENABLE ROW LEVEL SECURITY (RLS)
-alter table public.profiles enable row level security;
-alter table public.plans enable row level security;
-alter table public.deposits enable row level security;
-
--- 5. RLS POLICIES
--- Profiles: users can view & insert/update only their own profile
-create policy "Users can view own profile"
-  on public.profiles for select
-  using (auth.uid() = id);
-
-create policy "Users can insert own profile"
-  on public.profiles for insert
-  with check (auth.uid() = id);
-
-create policy "Users can update own profile"
-  on public.profiles for update
-  using (auth.uid() = id);
-
--- Plans: publicly readable by everyone
-create policy "Plans are publicly readable"
-  on public.plans for select
-  using (true);
-
--- Deposits: users can read and create only their own deposits
-create policy "Users can view own deposits"
-  on public.deposits for select
-  using (auth.uid() = user_id);
-
-create policy "Users can insert own deposits"
-  on public.deposits for insert
-  with check (auth.uid() = user_id);
-
--- 6. SEED THE 4 INVESTMENT PLANS
-insert into public.plans (id, name, min_amount, max_amount, roi_percent, duration_days, description, badge)
-values
-  ('starter', 'Starter Plan', 250, 999, 300, 7, 'Ideal for first-time crypto investors testing automated USDC yield strategies with fast 7-day cycles.', 'Beginner'),
-  ('growth', 'Growth Plan', 1000, 4999, 500, 14, 'Balanced risk-reward allocation across vetted DeFi liquidity pools for steady bi-weekly returns.', 'Most Popular'),
-  ('premium', 'Premium Plan', 5000, 19999, 700, 30, 'Institutional-grade multi-chain yield routing with priority verification and higher monthly APY.', 'High Yield'),
-  ('vip', 'VIP Plan', 20000, 100000, 1000, 45, 'Dedicated treasury management strategy designed for high-net-worth portfolios seeking maximum compounding.', 'Exclusive')
-on conflict (id) do update set
-  name = excluded.name,
-  min_amount = excluded.min_amount,
-  max_amount = excluded.max_amount,
-  roi_percent = excluded.roi_percent,
-  duration_days = excluded.duration_days,
-  description = excluded.description,
-  badge = excluded.badge;
-
--- 7. OPTIONAL: Auto-create profile row on signup via trigger
-create or replace function public.handle_new_user()
-returns trigger as $$
-begin
-  insert into public.profiles (id, full_name, email)
-  values (new.id, coalesce(new.raw_user_meta_data->>'full_name', 'Investor'), new.email);
-  return new;
-end;
-$$ language plpgsql security definer;
-
-drop trigger if exists on_auth_user_created on auth.users;
-create trigger on_auth_user_created
-  after insert on auth.users
-  for each row execute procedure public.handle_new_user();`;
-
-const ENV_EXAMPLE_SNIPPET = `# Supabase Credentials (Free Tier)
-VITE_SUPABASE_URL=https://your-project-ref.supabase.co
-VITE_SUPABASE_ANON_KEY=your-public-anon-key-here
-
-# Your USDC Receiving Wallet (Cash App compatible)
-VITE_USDC_WALLET_ADDRESS=0xYourActualUSDCWalletAddressHere
-VITE_USDC_NETWORK=ERC-20 / Base`;
-
-// ============================================================================
 // UTILITY FUNCTIONS & DEMO STORAGE HELPERS
 // ============================================================================
 
@@ -277,7 +158,6 @@ const writeStorage = (key, value) => {
   }
 };
 
-// Light REST wrapper for Supabase when live env keys are provided
 const supabaseFetch = async (path, { method = 'GET', body, token } = {}) => {
   const headers = {
     apikey: SUPABASE_ANON_KEY,
@@ -309,7 +189,6 @@ const supabaseFetch = async (path, { method = 'GET', body, token } = {}) => {
   return data;
 };
 
-// Seed a default demo user so anyone can test Login right away if they want
 const ensureDemoSeed = () => {
   const users = readStorage(STORAGE_KEYS.USERS, []);
   if (users.length === 0) {
@@ -356,20 +235,17 @@ const ensureDemoSeed = () => {
 // ============================================================================
 
 export default function App() {
-  // Routing: 'login' | 'register' | 'dashboard' | 'plans' | 'deposit'
   const [route, setRoute] = useState('login');
   const [selectedPlanId, setSelectedPlanId] = useState(null);
 
   const [withdrawOpen, setWithdrawOpen] = useState(false);
   const [withdrawals, setWithdrawals] = useState([]);
 
-  // Auth & Data state
   const [user, setUser] = useState(null);
   const [plans, setPlans] = useState(DEFAULT_PLANS);
   const [deposits, setDeposits] = useState([]);
   const [authReady, setAuthReady] = useState(false);
 
-  // UI state
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [demoBannerDismissed, setDemoBannerDismissed] = useState(false);
   const [toast, setToast] = useState(null);
@@ -384,7 +260,6 @@ export default function App() {
     return () => clearTimeout(t);
   }, [toast]);
 
-  // Navigate helper with simple auth guard
   const navigate = useCallback(
     (targetRoute, planId = null) => {
       const protectedRoutes = ['dashboard', 'plans', 'deposit'];
@@ -402,7 +277,6 @@ export default function App() {
     [user]
   );
 
-  // Load initial session
   useEffect(() => {
     ensureDemoSeed();
     const savedSession = readStorage(STORAGE_KEYS.SESSION, null);
@@ -413,10 +287,10 @@ export default function App() {
     setAuthReady(true);
   }, []);
 
-  // Load plans & deposits when user changes
   useEffect(() => {
     if (!user) {
       setDeposits([]);
+      setWithdrawals([]);
       return;
     }
     const loadData = async () => {
@@ -435,22 +309,38 @@ export default function App() {
           if (Array.isArray(remoteDeposits)) {
             setDeposits(remoteDeposits);
           }
+          try {
+            const remoteWithdrawals = await supabaseFetch(
+              `/rest/v1/withdrawals?user_id=eq.${user.id}&order=created_at.desc`,
+              { token: user.access_token }
+            );
+            if (Array.isArray(remoteWithdrawals)) {
+              setWithdrawals(remoteWithdrawals);
+            }
+          } catch {
+            // ignore if withdrawals table is not created yet
+          }
           return;
         } catch (err) {
           console.warn('Falling back to demo data:', err.message);
         }
       }
-      // Demo Mode fallback
+
       const allDeposits = readStorage(STORAGE_KEYS.DEPOSITS, []);
       const userDeposits = allDeposits
         .filter((d) => d.user_id === user.id)
         .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
       setDeposits(userDeposits);
+
+      const allWithdrawals = readStorage(STORAGE_KEYS.WITHDRAWALS, []);
+      const userWithdrawals = allWithdrawals
+        .filter((w) => w.user_id === user.id)
+        .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+      setWithdrawals(userWithdrawals);
     };
     loadData();
   }, [user]);
 
-  // Dynamic dashboard metrics
   const stats = useMemo(() => {
     const confirmedDeposits = deposits.filter((d) => d.status === 'confirmed');
     const pendingDeposits = deposits.filter((d) => d.status === 'pending');
@@ -458,7 +348,6 @@ export default function App() {
     const confirmedSum = confirmedDeposits.reduce((s, d) => s + Number(d.amount || 0), 0);
     const pendingSum = pendingDeposits.reduce((s, d) => s + Number(d.amount || 0), 0);
 
-    // Calculate estimated profit from confirmed deposits
     const computedProfit = confirmedDeposits.reduce((sum, d) => {
       const plan = plans.find((p) => p.id === d.plan_id);
       const roi = plan ? Number(plan.roi_percent) : 10;
@@ -478,7 +367,6 @@ export default function App() {
     };
   }, [deposits, plans, user]);
 
-  // Auth Handlers
   const handleRegister = async ({ fullName, email, password }) => {
     const cleanEmail = email.trim().toLowerCase();
     if (IS_SUPABASE_CONFIGURED) {
@@ -505,7 +393,6 @@ export default function App() {
       return;
     }
 
-    // Demo Mode Registration
     const users = readStorage(STORAGE_KEYS.USERS, []);
     if (users.some((u) => u.email.toLowerCase() === cleanEmail)) {
       throw new Error('An account with this email already exists.');
@@ -550,7 +437,6 @@ export default function App() {
       return;
     }
 
-    // Demo Mode Login
     const users = readStorage(STORAGE_KEYS.USERS, []);
     const found = users.find(
       (u) => u.email.toLowerCase() === cleanEmail && u.password === password
@@ -570,6 +456,8 @@ export default function App() {
     writeStorage(STORAGE_KEYS.SESSION, null);
     setUser(null);
     setDeposits([]);
+    setWithdrawals([]);
+    setWithdrawOpen(false);
     setRoute('login');
     showToast('You have been logged out safely.', 'info');
   };
@@ -601,7 +489,6 @@ export default function App() {
       });
     }
 
-    // Update local state & demo storage
     const allDeposits = readStorage(STORAGE_KEYS.DEPOSITS, []);
     writeStorage(STORAGE_KEYS.DEPOSITS, [newDeposit, ...allDeposits]);
     setDeposits((prev) => [newDeposit, ...prev]);
@@ -627,7 +514,6 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#0B1120] text-slate-100 font-sans antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
-      {/* Subtle Demo Mode Banner */}
       {!IS_SUPABASE_CONFIGURED && !demoBannerDismissed && (
         <div className="bg-slate-900/95 border-b border-slate-800 px-4 py-2 text-xs text-slate-300 sticky top-0 z-40 backdrop-blur">
           <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
@@ -639,24 +525,19 @@ export default function App() {
                 Running locally with <code className="text-slate-200">localStorage</code> fallback. Connect Supabase env vars to go live.
               </span>
             </div>
-            <div className="flex items-center gap-3">
-            
-              <button
-                onClick={() => setDemoBannerDismissed(true)}
-                className="text-slate-500 hover:text-slate-300"
-                aria-label="Dismiss banner"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
+            <button
+              onClick={() => setDemoBannerDismissed(true)}
+              className="text-slate-500 hover:text-slate-300"
+              aria-label="Dismiss banner"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
           </div>
         </div>
       )}
 
-      {/* Auth Pages (Login / Register) */}
       {!user || route === 'login' || route === 'register' ? (
         <div className="min-h-screen flex flex-col">
-          {/* Minimal Auth Header */}
           <header className="px-6 py-5 max-w-7xl w-full mx-auto flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center shadow-lg shadow-emerald-500/20">
@@ -666,7 +547,6 @@ export default function App() {
                 Forbe<span className="text-emerald-400">Capital</span>
               </span>
             </div>
-            
           </header>
 
           <main className="flex-1 flex items-center justify-center px-4 py-8">
@@ -689,9 +569,7 @@ export default function App() {
           </footer>
         </div>
       ) : (
-        /* Authenticated Application Shell */
         <div className="flex min-h-screen">
-          {/* Desktop Sidebar */}
           <aside className="hidden lg:flex flex-col w-64 bg-[#0F172A] border-r border-slate-800/80 shrink-0 sticky top-0 h-screen">
             <div className="p-6 flex items-center gap-2.5 border-b border-slate-800/80">
               <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center shadow-lg shadow-emerald-500/20">
@@ -699,7 +577,7 @@ export default function App() {
               </div>
               <div>
                 <div className="text-lg font-bold tracking-tight text-white leading-none">
-                 Forbe<span className="text-emerald-400">Capital</span>
+                  Forbe<span className="text-emerald-400">Capital</span>
                 </div>
                 <div className="text-[11px] text-slate-500 mt-1">USDC Yield Platform</div>
               </div>
@@ -741,9 +619,7 @@ export default function App() {
             </div>
           </aside>
 
-          {/* Main Content Area */}
           <div className="flex-1 flex flex-col min-w-0">
-            {/* Mobile / Tablet Top Navbar */}
             <header className="lg:hidden flex items-center justify-between px-4 py-3.5 bg-[#0F172A] border-b border-slate-800/80 sticky top-0 z-30">
               <div className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center">
@@ -762,7 +638,6 @@ export default function App() {
               </button>
             </header>
 
-            {/* Mobile Drawer */}
             {mobileMenuOpen && (
               <div className="lg:hidden bg-[#0F172A] border-b border-slate-800 p-4 space-y-2">
                 <NavItem
@@ -777,8 +652,6 @@ export default function App() {
                   active={route === 'plans' || route === 'deposit'}
                   onClick={() => navigate('plans')}
                 />
-               
-                />
                 <button
                   onClick={handleLogout}
                   className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-rose-400 hover:bg-rose-500/10"
@@ -788,13 +661,13 @@ export default function App() {
               </div>
             )}
 
-            {/* Dynamic Page View */}
             <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-6xl w-full mx-auto">
               {route === 'dashboard' && (
                 <DashboardPage
                   user={user}
                   stats={stats}
                   deposits={deposits}
+                  withdrawals={withdrawals}
                   onNavigatePlans={() => navigate('plans')}
                   onWithdraw={() => setWithdrawOpen(true)}
                 />
@@ -818,11 +691,21 @@ export default function App() {
         </div>
       )}
 
-  
+      <WithdrawModal
+        isOpen={withdrawOpen}
+        onClose={() => setWithdrawOpen(false)}
+        user={user}
+        supabaseFetch={supabaseFetch}
+        isSupabaseConfigured={IS_SUPABASE_CONFIGURED}
+        storageKey={STORAGE_KEYS.WITHDRAWALS}
+        readStorage={readStorage}
+        writeStorage={writeStorage}
+        onCreated={(newRow) => setWithdrawals((prev) => [newRow, ...prev])}
+        showToast={showToast}
+      />
 
-      {/* Toast Notification */}
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 max-w-sm w-full animate-bounce-in">
+        <div className="fixed bottom-5 right-5 z-50 max-w-sm w-full">
           <div
             className={`flex items-center gap-3 px-4 py-3 rounded-xl shadow-2xl border backdrop-blur ${
               toast.type === 'error'
@@ -998,7 +881,6 @@ function LoginPage({ onLogin, onSwitchToRegister, showToast }) {
         </button>
       </p>
 
-      {/* Forgot Password Modal */}
       {forgotOpen && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-[#111827] border border-slate-800 rounded-2xl max-w-sm w-full p-6">
@@ -1182,10 +1064,9 @@ function RegisterPage({ onRegister, onSwitchToLogin }) {
 // DASHBOARD PAGE
 // ============================================================================
 
-function DashboardPage({ user, stats, deposits, onNavigatePlans, onWithdraw }) {
+function DashboardPage({ user, stats, deposits, withdrawals = [], onNavigatePlans, onWithdraw }) {
   return (
     <div className="space-y-6">
-      {/* Header Row */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
@@ -1212,7 +1093,7 @@ function DashboardPage({ user, stats, deposits, onNavigatePlans, onWithdraw }) {
           </button>
         </div>
       </div>
-      {/* Summary Cards */}
+
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <StatCard
           title="Total Balance"
@@ -1244,7 +1125,44 @@ function DashboardPage({ user, stats, deposits, onNavigatePlans, onWithdraw }) {
         />
       </div>
 
-      {/* Recent Deposits Table */}
+      {withdrawals.length > 0 && (
+        <div className="bg-[#111827] border border-slate-800 rounded-2xl overflow-hidden">
+          <div className="px-5 py-4 border-b border-slate-800">
+            <h2 className="text-base font-semibold text-white">Withdrawal Requests</h2>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-400 bg-slate-900/50">
+                  <th className="px-5 py-3 font-medium">Date</th>
+                  <th className="px-5 py-3 font-medium">Cashtag</th>
+                  <th className="px-5 py-3 font-medium">Amount</th>
+                  <th className="px-5 py-3 font-medium text-right">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/70 text-sm">
+                {withdrawals.map((wd) => (
+                  <tr key={wd.id} className="hover:bg-slate-800/30 transition-colors">
+                    <td className="px-5 py-4 text-slate-300 whitespace-nowrap">
+                      {formatDate(wd.created_at)}
+                    </td>
+                    <td className="px-5 py-4 font-mono text-emerald-300 whitespace-nowrap">
+                      {wd.cashtag}
+                    </td>
+                    <td className="px-5 py-4 font-semibold text-white whitespace-nowrap">
+                      {formatCurrency(wd.amount)}
+                    </td>
+                    <td className="px-5 py-4 text-right whitespace-nowrap">
+                      <StatusBadge status={wd.status} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
       <div className="bg-[#111827] border border-slate-800 rounded-2xl overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
           <div>
@@ -1344,10 +1262,10 @@ function StatCard({ title, value, sub, icon: Icon, accent }) {
 }
 
 function StatusBadge({ status }) {
-  if (status === 'confirmed') {
+  if (status === 'confirmed' || status === 'completed') {
     return (
       <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 px-2.5 py-0.5 text-xs font-medium">
-        <CheckCircle2 className="w-3 h-3" /> Confirmed
+        <CheckCircle2 className="w-3 h-3" /> {status === 'completed' ? 'Completed' : 'Confirmed'}
       </span>
     );
   }
@@ -1355,6 +1273,13 @@ function StatusBadge({ status }) {
     return (
       <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/15 text-rose-400 border border-rose-500/30 px-2.5 py-0.5 text-xs font-medium">
         <XCircle className="w-3 h-3" /> Rejected
+      </span>
+    );
+  }
+  if (status === 'processing') {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30 px-2.5 py-0.5 text-xs font-medium">
+        <Clock className="w-3 h-3" /> Processing
       </span>
     );
   }
@@ -1486,7 +1411,6 @@ function DepositPage({ plan, onBack, onSubmitDeposit, showToast }) {
     try {
       await navigator.clipboard.writeText(USDC_WALLET_ADDRESS);
     } catch {
-      // Fallback for restricted clipboard environments
       const ta = document.createElement('textarea');
       ta.value = USDC_WALLET_ADDRESS;
       document.body.appendChild(ta);
@@ -1529,7 +1453,6 @@ function DepositPage({ plan, onBack, onSubmitDeposit, showToast }) {
         &larr; Back to Investment Plans
       </button>
 
-      {/* Plan Summary Banner */}
       <div className="bg-[#111827] border border-slate-800 rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <span className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
@@ -1550,9 +1473,7 @@ function DepositPage({ plan, onBack, onSubmitDeposit, showToast }) {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
-        {/* Left: Wallet Copy + Form */}
         <div className="lg:col-span-3 space-y-6">
-          {/* USDC Wallet Address Box */}
           <div className="bg-[#111827] border border-slate-800 rounded-2xl p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-base font-semibold text-white">
@@ -1598,7 +1519,6 @@ function DepositPage({ plan, onBack, onSubmitDeposit, showToast }) {
             </p>
           </div>
 
-          {/* Deposit Submission Form */}
           <form
             onSubmit={handleSubmit}
             className="bg-[#111827] border border-slate-800 rounded-2xl p-6 space-y-4"
@@ -1670,7 +1590,6 @@ function DepositPage({ plan, onBack, onSubmitDeposit, showToast }) {
           </form>
         </div>
 
-        {/* Right: 3-Step Cash App Guide */}
         <div className="lg:col-span-2">
           <div className="bg-[#111827] border border-slate-800 rounded-2xl p-6 space-y-5 sticky top-6">
             <h2 className="text-base font-semibold text-white">
@@ -1719,18 +1638,6 @@ function DepositPage({ plan, onBack, onSubmitDeposit, showToast }) {
           </div>
         </div>
       </div>
-      <WithdrawModal
-        isOpen={withdrawOpen}
-        onClose={() => setWithdrawOpen(false)}
-        user={user}
-        supabaseFetch={supabaseFetch}
-        isSupabaseConfigured={IS_SUPABASE_CONFIGURED}
-        storageKey="forbe_withdrawals"
-        readStorage={readStorage}
-        writeStorage={writeStorage}
-        onCreated={(newRow) => setWithdrawals((prev) => [newRow, ...prev])}
-        showToast={showToast}
-      />
     </div>
   );
 }
