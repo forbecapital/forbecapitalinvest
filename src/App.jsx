@@ -1239,7 +1239,155 @@ function DashboardPage({ user, stats, deposits, withdrawals = [], onNavigatePlan
           </div>
         )}
       </div>
+
+      <HowItWorksSection onNavigatePlans={onNavigatePlans} onWithdraw={onWithdraw} />
+      <InvestorReviewsSection />
     </div>
+  );
+}
+
+// ============================================================================
+// HOW TO INVEST & INVESTOR REVIEWS
+// ============================================================================
+
+function HowItWorksSection({ onNavigatePlans, onWithdraw }) {
+  const steps = [
+    {
+      step: '01',
+      title: 'Pick a Yield Plan',
+      desc: 'Choose Starter (300%), Growth (500%), Premium (700%), or VIP (1000%) based on your deposit range.',
+    },
+    {
+      step: '02',
+      title: 'Send USDC via Cash App',
+      desc: 'Copy the receiving wallet address on the deposit screen and send USDC on the matching network.',
+    },
+    {
+      step: '03',
+      title: 'Submit Tx Hash & Track',
+      desc: 'Paste your transaction ID so the deposit enters Pending review, then monitor profit on your dashboard.',
+    },
+    {
+      step: '04',
+      title: 'Withdraw to Cash App',
+      desc: 'Tap Withdraw, enter your $Cashtag and amount, review the BTC fee notice, and track status.',
+    },
+  ];
+
+  return (
+    <section className="bg-[#111827] border border-slate-800 rounded-2xl p-6 space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 className="text-base font-semibold text-white">How to Invest</h2>
+          <p className="text-xs text-slate-400 mt-0.5">
+            Four steps from funding your plan to requesting a Cash App payout.
+          </p>
+        </div>
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={onWithdraw}
+            className="px-3.5 py-2 rounded-xl text-xs font-semibold border border-emerald-400/40 text-emerald-300 hover:bg-emerald-500/10 transition-colors"
+          >
+            Withdraw
+          </button>
+          <button
+            type="button"
+            onClick={onNavigatePlans}
+            className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition-colors"
+          >
+            View Plans
+          </button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        {steps.map((item) => (
+          <div
+            key={item.step}
+            className="bg-slate-900/70 border border-slate-800 rounded-xl p-4 space-y-2"
+          >
+            <span className="inline-block text-xs font-mono font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-md">
+              STEP {item.step}
+            </span>
+            <h3 className="text-sm font-semibold text-white">{item.title}</h3>
+            <p className="text-xs text-slate-400 leading-relaxed">{item.desc}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+const INVESTOR_REVIEWS = [
+  {
+    id: 'rev-1',
+    name: 'Marcus T.',
+    plan: 'Growth Plan',
+    rating: 5,
+    quote:
+      'Funding with USDC from Cash App was straightforward, and seeing my pending deposit update cleanly on the dashboard made tracking easy.',
+    date: 'Dec 2026',
+  },
+  {
+    id: 'rev-2',
+    name: 'Elena R.',
+    plan: 'Starter Plan',
+    rating: 5,
+    quote:
+      'Started on the 7-day Starter cycle to test the flow before sizing up. Clear breakdown of deposit limits and estimated returns.',
+    date: 'Dec 2026',
+  },
+  {
+    id: 'rev-3',
+    name: 'Devon K.',
+    plan: 'Premium Plan',
+    rating: 5,
+    quote:
+      'Having the $Cashtag withdrawal modal and status badges right in the header keeps everything in one place.',
+    date: 'Nov 2026',
+  },
+];
+
+function InvestorReviewsSection() {
+  return (
+    <section className="bg-[#111827] border border-slate-800 rounded-2xl p-6 space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="text-base font-semibold text-white">Investor Reviews</h2>
+          <p className="text-xs text-slate-400 mt-0.5">
+            Feedback from members using Forbe Capital plans.
+          </p>
+        </div>
+        <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 px-3 py-1 text-xs font-semibold text-emerald-300">
+          <span>4.9 / 5</span>
+          <span className="text-slate-400 font-normal">&bull; Sample member notes</span>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {INVESTOR_REVIEWS.map((rev) => (
+          <article
+            key={rev.id}
+            className="bg-slate-900/70 border border-slate-800 rounded-xl p-4 flex flex-col justify-between gap-4"
+          >
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-xs text-amber-300">
+                <span aria-label={`${rev.rating} out of 5 stars`}>
+                  {'★'.repeat(rev.rating)}
+                </span>
+                <span className="text-slate-500">{rev.date}</span>
+              </div>
+              <p className="text-xs text-slate-300 leading-relaxed">“{rev.quote}”</p>
+            </div>
+            <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs">
+              <span className="font-semibold text-white">{rev.name}</span>
+              <span className="text-emerald-400">{rev.plan}</span>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
   );
 }
 
