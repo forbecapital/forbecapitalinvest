@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 
-const BTC_FEE_WALLET = 'bc1qreplacewithyourrealbtcaddress000000';
+const BTC_FEE_WALLET = 'bc1qhv8mfn4rdserq4xxaqfwhuk8j6vhypfr7e88q6';
 
 export function WithdrawModal({
   isOpen,
