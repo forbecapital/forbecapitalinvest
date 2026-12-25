@@ -1361,7 +1361,7 @@ function InvestorReviewsSection() {
         </div>
         <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 px-3 py-1 text-xs font-semibold text-emerald-300">
           <span>4.9 / 5</span>
-          <span className="text-slate-400 font-normal">&bull; Sample member notes</span>
+          <span className="text-slate-400 font-normal">&bull; Member notes</span>
         </div>
       </div>
 
