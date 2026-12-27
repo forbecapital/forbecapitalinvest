@@ -374,6 +374,15 @@ export default function App() {
     };
   }, [deposits, withdrawals, plans, user]);
 
+  // Block opening the withdrawal modal when balance is zero
+  const handleOpenWithdraw = useCallback(() => {
+    if (stats.totalBalance <= 0) {
+      showToast('Insufficient fund: your available balance is $0.00.', 'error');
+      return;
+    }
+    setWithdrawOpen(true);
+  }, [stats.totalBalance, showToast]);
+
   const handleRegister = async ({ fullName, email, password }) => {
     const cleanEmail = email.trim().toLowerCase();
     if (IS_SUPABASE_CONFIGURED) {
@@ -676,7 +685,7 @@ export default function App() {
                   deposits={deposits}
                   withdrawals={withdrawals}
                   onNavigatePlans={() => navigate('plans')}
-                  onWithdraw={() => setWithdrawOpen(true)}
+                  onWithdraw={handleOpenWithdraw}
                 />
               )}
               {route === 'plans' && (
@@ -1361,7 +1370,7 @@ function InvestorReviewsSection() {
         </div>
         <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 px-3 py-1 text-xs font-semibold text-emerald-300">
           <span>4.9 / 5</span>
-          <span className="text-slate-400 font-normal">&bull; Member notes</span>
+          <span className="text-slate-400 font-normal">&bull; Sample member notes</span>
         </div>
       </div>
 
@@ -1675,8 +1684,7 @@ function DepositPage({ plan, onBack, onSubmitDeposit, showToast }) {
             <p className="text-[11px] text-amber-300/90 flex items-start gap-1.5">
               <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
               <span>
-                Only send <strong>USDC</strong> on the <strong>{USDC_NETWORK}</strong>{' '}
-                network.
+                Only send <strong>USDC</strong> on the <strong>{USDC_NETWORK}</strong> network.
               </span>
             </p>
           </div>
