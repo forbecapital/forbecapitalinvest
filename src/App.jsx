@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { WithdrawModal } from './WithdrawModal';
+import { TawkSupport } from './TawkSupport';
 import {
   ShieldCheck,
   Wallet,
@@ -27,6 +28,7 @@ import {
   DollarSign,
   Calendar,
   Hash,
+  MessageCircle,
 } from 'lucide-react';
 
 // ============================================================================
@@ -54,6 +56,8 @@ const USDC_WALLET_ADDRESS = getEnv(
   '0x71C7656EC7ab88b098defB751B7401B5f6d8976F'
 );
 const USDC_NETWORK = getEnv('VITE_USDC_NETWORK', 'ERC-20 / Base');
+const TAWK_PROPERTY_ID = getEnv('VITE_TAWK_PROPERTY_ID', '');
+const TAWK_WIDGET_ID = getEnv('VITE_TAWK_WIDGET_ID', '');
 
 const IS_SUPABASE_CONFIGURED =
   Boolean(SUPABASE_URL) &&
@@ -240,6 +244,7 @@ export default function App() {
 
   const [withdrawOpen, setWithdrawOpen] = useState(false);
   const [withdrawals, setWithdrawals] = useState([]);
+  const [tawkApi, setTawkApi] = useState(null);
 
   const [user, setUser] = useState(null);
   const [plans, setPlans] = useState(DEFAULT_PLANS);
@@ -382,6 +387,18 @@ export default function App() {
     }
     setWithdrawOpen(true);
   }, [stats.totalBalance, showToast]);
+
+  const handleOpenSupport = useCallback(() => {
+    if (!TAWK_PROPERTY_ID || !TAWK_WIDGET_ID) {
+      showToast('Live support is not configured yet.', 'info');
+      return;
+    }
+    if (tawkApi?.toggle) {
+      tawkApi.toggle();
+      return;
+    }
+    window.Tawk_API?.toggle?.();
+  }, [tawkApi, showToast]);
 
   const handleRegister = async ({ fullName, email, password }) => {
     const cleanEmail = email.trim().toLowerCase();
@@ -612,6 +629,14 @@ export default function App() {
                 active={route === 'plans' || route === 'deposit'}
                 onClick={() => navigate('plans')}
               />
+              <button
+                type="button"
+                onClick={handleOpenSupport}
+                className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800/70 border border-transparent transition-all"
+              >
+                <MessageCircle className="w-4 h-4" />
+                Live Support
+              </button>
             </nav>
 
             <div className="p-4 border-t border-slate-800/80 space-y-3">
@@ -669,6 +694,17 @@ export default function App() {
                   onClick={() => navigate('plans')}
                 />
                 <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    handleOpenSupport();
+                  }}
+                  className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800/70"
+                >
+                  <MessageCircle className="w-4 h-4" />
+                  Live Support
+                </button>
+                <button
                   onClick={handleLogout}
                   className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-rose-400 hover:bg-rose-500/10"
                 >
@@ -719,6 +755,13 @@ export default function App() {
         writeStorage={writeStorage}
         onCreated={(newRow) => setWithdrawals((prev) => [newRow, ...prev])}
         showToast={showToast}
+      />
+
+      <TawkSupport
+        propertyId={TAWK_PROPERTY_ID}
+        widgetId={TAWK_WIDGET_ID}
+        user={user}
+        onReady={setTawkApi}
       />
 
       {toast && (
