@@ -1676,8 +1676,7 @@ function DepositPage({ plan, onBack, onSubmitDeposit, showToast }) {
               <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
               <span>
                 Only send <strong>USDC</strong> on the <strong>{USDC_NETWORK}</strong>{' '}
-                network. Replace this placeholder address anytime via{' '}
-                <code className="text-amber-200">VITE_USDC_WALLET_ADDRESS</code>.
+                network.
               </span>
             </p>
           </div>
